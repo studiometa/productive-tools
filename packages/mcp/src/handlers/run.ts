@@ -11,10 +11,12 @@
 
 import type { ProductiveCredentials } from '../auth.js';
 import type { BridgeChannel, ToolExecutor } from '../run/bridge.js';
+import type { CredentialsVerifier } from '../run/credentials.js';
 import type { ToolResult } from './types.js';
 
 import { UserInputError } from '../errors.js';
 import { createBridge } from '../run/bridge.js';
+import { verifyCredentials } from '../run/credentials.js';
 import { runScript, ScriptError } from '../run/engine.js';
 import { isRunScriptEnabled, resolveRunLimits } from '../run/limits.js';
 import { resolveRunnerConfig, runScriptRemote } from '../run/remote.js';
@@ -29,9 +31,10 @@ export interface RunScriptArgs {
   dry_run?: unknown;
 }
 
-/** Optional injected dependencies (for testing the remote path). */
+/** Optional injected dependencies (for testing). */
 export interface RunScriptDeps {
   fetch?: typeof fetch;
+  verifyCredentials?: CredentialsVerifier;
 }
 
 /** Coerce the `args` argument into a string array. */
@@ -79,6 +82,15 @@ export async function handleRunScript(
         'Return a value to surface it as the result; use output.json(...) for additional data.',
       ]),
     );
+  }
+
+  // The transport only decodes the token, and a script may never call the API:
+  // check the credentials before any script runs, here or on the runner.
+  try {
+    await (deps.verifyCredentials ?? verifyCredentials)(credentials);
+  } catch (error) {
+    if (error instanceof UserInputError) return inputErrorResult(error);
+    return errorResult(error instanceof Error ? error.message : String(error));
   }
 
   // Remote path: forward the call to the runner and relay its ToolResult.

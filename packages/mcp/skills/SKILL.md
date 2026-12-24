@@ -84,7 +84,7 @@ through the injected `productive`/`api` client are executed on the host (which p
 HTTP request) and go through the same validated, rate-limited pipeline as normal tool calls. This
 keeps credentials out of the sandbox and constrains egress to the Productive API.
 
-**Disabled by default** — the server operator must set `PRODUCTIVE_MCP_ENABLE_RUN=true`.
+**Disabled by default** — the server operator must set `PRODUCTIVE_MCP_ENABLE_RUN=true`. The credentials are checked against the Productive API before a script runs.
 
 Discover the scripting API through **`search_docs`** — it lists the run_script topics in its table of contents, and a matching `query` (e.g. `"output"`, `"productive"`, `"dry_run"`) returns the full section (globals, resources, output rendering, limits, examples).
 
