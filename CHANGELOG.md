@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.10.21 - 2026-12-24
+
+### Security
+
+- **MCP**: Check the credentials against the Productive API before `run_script` runs a script ([#208])
+
+[#208]: https://github.com/studiometa/productive-tools/pull/208
+
 ## 0.10.20 - 2026-11-16
 
 ### Dependencies
