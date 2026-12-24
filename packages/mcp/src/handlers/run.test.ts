@@ -2,13 +2,17 @@
  * Tests for the run_script handler.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 
 import type { ProductiveCredentials } from '../auth.js';
 import type { ToolExecutor } from '../run/bridge.js';
 import type { ToolResult } from './types.js';
 
+import { UserInputError } from '../errors.js';
+import { verifyCredentials } from '../run/credentials.js';
 import { handleRunScript } from './run.js';
+
+vi.mock('../run/credentials.js', () => ({ verifyCredentials: vi.fn() }));
 
 const credentials: ProductiveCredentials = {
   apiToken: 'test-token',
@@ -34,6 +38,35 @@ function text(result: ToolResult): string {
 }
 
 describe('handleRunScript', () => {
+  beforeEach(() => {
+    vi.mocked(verifyCredentials).mockReset().mockResolvedValue(undefined);
+  });
+
+  it.each([
+    ['rejected', new UserInputError('bad credentials')],
+    ['not checked', new Error('bad credentials')],
+  ])('runs no script when the credentials are %s', async (_, error) => {
+    vi.mocked(verifyCredentials).mockRejectedValue(error);
+    const exec = vi.fn() as unknown as ToolExecutor;
+    const fetchImpl = vi.fn() as unknown as typeof fetch;
+
+    const local = await handleRunScript({ code: 'return 1;' }, credentials, exec, enabledEnv);
+    expect(local.isError).toBe(true);
+    expect(text(local)).toContain('bad credentials');
+    expect(local.structuredContent).toBeUndefined();
+
+    const remote = await handleRunScript(
+      { code: 'return 1;' },
+      credentials,
+      exec,
+      { PRODUCTIVE_MCP_RUN_RUNNER_URL: 'http://runner.internal/run' } as NodeJS.ProcessEnv,
+      { fetch: fetchImpl },
+    );
+    expect(remote.isError).toBe(true);
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(verifyCredentials).toHaveBeenCalledWith(credentials);
+  });
+
   it('is disabled unless explicitly enabled', async () => {
     const exec = vi.fn() as unknown as ToolExecutor;
     const result = await handleRunScript(
