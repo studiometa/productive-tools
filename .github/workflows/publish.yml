@@ -111,7 +111,7 @@ jobs:
       # The steps run `npm publish --ignore-scripts`: no package has publish
       # lifecycle scripts, the build above makes `dist/`. Dependencies first.
       - name: Publish @studiometa/productive-api
-        uses: JS-DevTools/npm-publish@0fd2f4369c5d6bcfcde6091a7c527d810b9b5c3f # v4.1.5
+        uses: JS-DevTools/npm-publish@adb65b3e0d15329b47ad3b279d8b5afd05ef77ad # v4.1.6
         with:
           package: packages/api
           access: public
@@ -119,7 +119,7 @@ jobs:
           tag: ${{ needs.release.outputs.dist-tag }}
 
       - name: Publish @studiometa/productive-core
-        uses: JS-DevTools/npm-publish@0fd2f4369c5d6bcfcde6091a7c527d810b9b5c3f # v4.1.5
+        uses: JS-DevTools/npm-publish@adb65b3e0d15329b47ad3b279d8b5afd05ef77ad # v4.1.6
         with:
           package: packages/core
           access: public
@@ -127,7 +127,7 @@ jobs:
           tag: ${{ needs.release.outputs.dist-tag }}
 
       - name: Publish @studiometa/productive-sdk
-        uses: JS-DevTools/npm-publish@0fd2f4369c5d6bcfcde6091a7c527d810b9b5c3f # v4.1.5
+        uses: JS-DevTools/npm-publish@adb65b3e0d15329b47ad3b279d8b5afd05ef77ad # v4.1.6
         with:
           package: packages/sdk
           access: public
@@ -135,7 +135,7 @@ jobs:
           tag: ${{ needs.release.outputs.dist-tag }}
 
       - name: Publish @studiometa/productive-cli
-        uses: JS-DevTools/npm-publish@0fd2f4369c5d6bcfcde6091a7c527d810b9b5c3f # v4.1.5
+        uses: JS-DevTools/npm-publish@adb65b3e0d15329b47ad3b279d8b5afd05ef77ad # v4.1.6
         with:
           package: packages/cli
           access: public
@@ -143,7 +143,7 @@ jobs:
           tag: ${{ needs.release.outputs.dist-tag }}
 
       - name: Publish @studiometa/productive-mcp
-        uses: JS-DevTools/npm-publish@0fd2f4369c5d6bcfcde6091a7c527d810b9b5c3f # v4.1.5
+        uses: JS-DevTools/npm-publish@adb65b3e0d15329b47ad3b279d8b5afd05ef77ad # v4.1.6
         with:
           package: packages/mcp
           access: public
