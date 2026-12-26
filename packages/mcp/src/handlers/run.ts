@@ -93,6 +93,14 @@ export async function handleRunScript(
     return errorResult(error instanceof Error ? error.message : String(error));
   }
 
+  // Tell the operator who runs scripts. Never log the token or the script. The
+  // user ID comes from the client: JSON quoting keeps it on one line. Use
+  // stderr, because stdout carries the protocol on the stdio transport.
+  const dryRun = rawArgs.dry_run === true;
+  console.error(
+    `run_script ${JSON.stringify({ user_id: credentials.userId ?? null, dry_run: dryRun })}`,
+  );
+
   // Remote path: forward the call to the runner and relay its ToolResult.
   if (runner.url) {
     return runScriptRemote(
@@ -100,7 +108,7 @@ export async function handleRunScript(
         code: rawArgs.code,
         args: normalizeArgs(rawArgs.args),
         flags: normalizeFlags(rawArgs.flags),
-        dry_run: rawArgs.dry_run === true,
+        dry_run: dryRun,
         credentials,
       },
       runner,
@@ -116,7 +124,6 @@ export async function handleRunScript(
     );
   }
 
-  const dryRun = rawArgs.dry_run === true;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), limits.timeoutMs);
 
