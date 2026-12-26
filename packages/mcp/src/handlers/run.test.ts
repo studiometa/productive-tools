@@ -2,7 +2,7 @@
  * Tests for the run_script handler.
  */
 
-import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 
 import type { ProductiveCredentials } from '../auth.js';
 import type { ToolExecutor } from '../run/bridge.js';
@@ -65,6 +65,56 @@ describe('handleRunScript', () => {
     expect(remote.isError).toBe(true);
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(verifyCredentials).toHaveBeenCalledWith(credentials);
+  });
+
+  describe('caller log', () => {
+    const runnerEnv = {
+      PRODUCTIVE_MCP_RUN_RUNNER_URL: 'http://runner.internal/run',
+    } as NodeJS.ProcessEnv;
+    const exec = vi.fn() as unknown as ToolExecutor;
+    let log: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      log.mockRestore();
+    });
+
+    it('logs the user ID of a local run, without the token or the script', async () => {
+      await handleRunScript({ code: 'return "secret-code";' }, credentials, exec, enabledEnv);
+      expect(log.mock.calls).toEqual([['run_script {"user_id":"test-user","dry_run":false}']]);
+    });
+
+    it('logs the user ID of a run sent to the runner', async () => {
+      const fetchImpl = vi.fn(async () => Response.json(jsonOk({}))) as unknown as typeof fetch;
+      await handleRunScript({ code: 'return 1;', dry_run: true }, credentials, exec, runnerEnv, {
+        fetch: fetchImpl,
+      });
+      expect(log.mock.calls).toEqual([['run_script {"user_id":"test-user","dry_run":true}']]);
+    });
+
+    it('keeps the log on one line and accepts a missing user ID', async () => {
+      const { userId: _, ...anonymous } = credentials;
+      await handleRunScript({ code: 'return 1;' }, anonymous, exec, enabledEnv);
+      await handleRunScript(
+        { code: 'return 1;' },
+        { ...credentials, userId: 'a\nb' },
+        exec,
+        enabledEnv,
+      );
+      expect(log.mock.calls).toEqual([
+        ['run_script {"user_id":null,"dry_run":false}'],
+        ['run_script {"user_id":"a\\nb","dry_run":false}'],
+      ]);
+    });
+
+    it('logs nothing when the credentials are rejected', async () => {
+      vi.mocked(verifyCredentials).mockRejectedValue(new UserInputError('bad credentials'));
+      await handleRunScript({ code: 'return 1;' }, credentials, exec, enabledEnv);
+      expect(log).not.toHaveBeenCalled();
+    });
   });
 
   it('is disabled unless explicitly enabled', async () => {
